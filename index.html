@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conway's Game of Life </title>
+  <meta name="description"
+    content="Shopifyのプレミアムなダークテーマにインスパイアされた、美しくインタラクティブなライフゲーム（Conway's Game of Life）シミュレーターです。セルがネオングリーンに光るSF的な劇場風体験。">
+
+  <!-- Tailwind CSS等に依存しないバニラCSSの読み込み -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Lucide Icons CDN for beautiful clean SVG icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+  <div class="app-container">
+
+    <!-- 1. Header (Keynote Cinematic Style) -->
+    <header>
+      <div class="tagline">Interactive Cellular Simulation</div>
+      <h1 class="display-xl display-glow">Conway's <span class="text-neon">Game of Life</span></h1>
+      <p class="description">
+        セルの「生」か「死」を2次元配列データで管理し、周囲の状況に応じて自己増殖していく神秘的なシミュレーション。ネオングリーンの生命の光が宿ります。
+      </p>
+    </header>
+
+    <!-- 2. Workspace Grid (2-Column) -->
+    <main class="workspace-grid">
+
+      <!-- Left Column: Simulation & Controls -->
+      <section class="simulation-area">
+
+        <!-- Simulation Canvas Container -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="lifeCanvas"></canvas>
+        </div>
+
+        <!-- Controls Bar -->
+        <div class="card controls-bar">
+          <!-- Primary Actions -->
+          <div class="btn-group">
+            <button id="btnPlay" class="btn btn-primary" data-tooltip="スペースキーで再生/一時停止">
+              <i data-lucide="play"></i>
+              <span>Start</span>
+            </button>
+            <button id="btnStep" class="btn btn-secondary" data-tooltip="1世代のみ進める">
+              <i data-lucide="skip-forward"></i>
+              <span>Step</span>
+            </button>
+            <button id="btnRandom" class="btn btn-secondary" data-tooltip="ランダムにセルを生成">
+              <i data-lucide="shuffle"></i>
+              <span>Random</span>
+            </button>
+            <button id="btnClear" class="btn btn-danger" data-tooltip="すべてのセルを消去">
+              <i data-lucide="trash-2"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+
+          <!-- Dynamic Settings -->
+          <div class="btn-group settings-group">
+
+            <!-- Brush / Eraser Mode -->
+            <div class="btn-group"
+              style="border: 1px solid var(--color-border-dark); border-radius: var(--radius-card); padding: 2px;">
+              <button id="toolDraw" class="btn-toggle active" data-tooltip="セルを描画 (クリック/ドラッグ)">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button id="toolErase" class="btn-toggle" data-tooltip="セルを消去 (クリック/ドラッグ)">
+                <i data-lucide="eraser"></i>
+              </button>
+            </div>
+
+            <!-- Speed Slider -->
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Speed</span>
+                <span id="speedVal" class="slider-val">15 FPS</span>
+              </div>
+              <input type="range" id="sliderSpeed" min="1" max="60" value="15" step="1">
+            </div>
+
+            <!-- Grid Density Selector -->
+            <div class="select-container">
+              <select id="selectGridSize">
+                <option value="compact">Grid: 50 × 30</option>
+                <option value="standard" selected>Grid: 80 × 50</option>
+                <option value="dense">Grid: 120 × 75</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Sidebar (Dashboard, Presets, Rules) -->
+      <aside class="sidebar">
+
+        <!-- Dashboard Card (Stats & Chart) -->
+        <article class="card">
+          <h2 class="sidebar-title">
+            <i data-lucide="activity"></i>
+            <span>Dashboard</span>
+          </h2>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Generations</span>
+              <span id="statGen" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Active Cells</span>
+              <span id="statActive" class="stat-value highlight">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Peak Count</span>
+              <span id="statPeak" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Survival %</span>
+              <span id="statSurvival" class="stat-value">0.0%</span>
+            </div>
+          </div>
+
+          <!-- Trend Chart -->
+          <div class="chart-container">
+            <div class="stat-label" style="position: absolute; top: 8px; left: 8px; font-size: 10px; z-index: 1;">Active
+              Population Trend</div>
+            <canvas id="chartCanvas"></canvas>
+          </div>
+        </article>
+
+        <!-- Presets Card -->
+        <article class="card">
+          <h2 class="sidebar-title">
+            <i data-lucide="layers"></i>
+            <span>Insert Preset</span>
+          </h2>
+
+          <div class="presets-section">
+            <div class="preset-category-title">Spaceships (移動子)</div>
+            <div class="preset-grid">
+              <div class="preset-item" data-preset="glider">
+                <div class="preset-info">
+                  <span class="preset-name">Glider</span>
+                  <span class="preset-desc">斜め方向に無限に進みます</span>
+                </div>
+                <span class="preset-tag">5 Cells</span>
+              </div>
+              <div class="preset-item" data-preset="lwss">
+                <div class="preset-info">
+                  <span class="preset-name">Light Spaceship</span>
+                  <span class="preset-desc">水平方向に進む軽量宇宙船</span>
+                </div>
+                <span class="preset-tag">12 Cells</span>
+              </div>
+            </div>
+
+            <div class="preset-category-title">Oscillators (振動子)</div>
+            <div class="preset-grid">
+              <div class="preset-item" data-preset="pulsar">
+                <div class="preset-info">
+                  <span class="preset-name">Pulsar</span>
+                  <span class="preset-desc">周期3でダイナミックに変化</span>
+                </div>
+                <span class="preset-tag">Period 3</span>
+              </div>
+              <div class="preset-item" data-preset="pentadecathlon">
+                <div class="preset-info">
+                  <span class="preset-name">Pentadecathlon</span>
+                  <span class="preset-desc">周期15で回転する美しい線形</span>
+                </div>
+                <span class="preset-tag">Period 15</span>
+              </div>
+            </div>
+
+            <div class="preset-category-title">Breeders (繁殖型)</div>
+            <div class="preset-grid">
+              <div class="preset-item" data-preset="gosper">
+                <div class="preset-info">
+                  <span class="preset-name">Gosper Glider Gun</span>
+                  <span class="preset-desc">グライダーを無限に撃ち出します</span>
+                </div>
+                <span class="preset-tag">Gun</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-muted" style="margin-top: 12px; font-size: 13px; text-align: center;">
+            <i data-lucide="info" style="display:inline-block; width:14px; height:14px; vertical-align:middle;"></i>
+            プリセットを選択後、グリッドをクリックして配置します
+          </div>
+        </article>
+
+        <!-- Rules Explainer Card -->
+        <article class="card rules-card">
+          <h3 style="font-size: 16px; font-weight: 550; color: var(--color-white);">Conwayの誕生・生存ルール</h3>
+          <ul class="rules-list">
+            <li>
+              <strong>誕生 (Birth)</strong>: 死んだセルの周囲にちょうど <strong>3つの生きたセル</strong> があれば、次の世代で誕生します。
+            </li>
+            <li>
+              <strong>生存 (Survival)</strong>: 生きているセルの周囲に <strong>2つ または 3つの生きたセル</strong> があれば生存します。
+            </li>
+            <li>
+              <strong>過疎 (Underpopulation)</strong>: 周囲の生きたセルが <strong>1つ以下</strong> だと、過疎で死亡します。
+            </li>
+            <li>
+              <strong>過密 (Overpopulation)</strong>: 周囲の生きたセルが <strong>4つ以上</strong> だと、過密で死亡します。
+            </li>
+          </ul>
+        </article>
+
+      </aside>
+
+    </main>
+
+    <!-- 3. Footer -->
+    <footer>
+      <div class="footer-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24">
+          <path d="M16 0L0 8v16l16 8 16-8V8L16 0zm14 22.8L16 29.8 2 22.8V9.2L16 2.2l14 7v13.6z" />
+          <circle cx="16" cy="16" r="4" />
+        </svg>
+        <span>ANTIGRAVITY LABS</span>
+      </div>
+      <p class="footer-text">
+        © 2026 yumis2003-ops.
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- Lucideのアイコンレンダリングの開始スクリプト -->
+  <script>
+    lucide.createIcons();
+  </script>
+
+  <!-- ライフゲームロジック & Canvas制御の読み込み -->
+  <script src="app.js"></script>
+</body>
+
+</html>
